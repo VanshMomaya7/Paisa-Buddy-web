@@ -107,7 +107,7 @@ const Agents = () => {
                     </div>
 
                     {/* CARD 3: MONEY WEATHER (Based on Market Forecast card) */}
-                    <div className="bg-white text-[#1E3A2F] rounded-[32px] p-8 aspect-square flex flex-col justify-between border border-[#CFE3D8] relative overflow-hidden group hover:-translate-y-1 transition-transform duration-300">
+                    <div onClick={() => router.push('/money-weather')} className="bg-white text-[#1E3A2F] rounded-[32px] p-8 aspect-square flex flex-col justify-between border border-[#CFE3D8] relative overflow-hidden group hover:-translate-y-1 transition-transform duration-300 cursor-pointer">
                         <div className="flex justify-between items-start">
                             <div>
                                 <h3 className="text-xl font-bold mb-1">Money Weather™</h3>
@@ -169,7 +169,7 @@ const Agents = () => {
 
                         <div className="flex items-center gap-2 text-xs font-bold bg-black/10 p-3 rounded-2xl">
                             <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                            <span className="uppercase tracking-widest">Groq Engine</span>
+                            <span className="uppercase tracking-widest">Agentic AI</span>
                         </div>
                     </div>
 

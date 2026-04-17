@@ -2,7 +2,7 @@ import "./globals.css";
 import ClientWrapper from "./ClientWrapper";
 
 export const metadata = {
-  title: "Fincognia",
+  title: "Paisa Buddy",
   description: "AI-powered financial assistant for gig workers",
 };
 export default function RootLayout({ children }) {

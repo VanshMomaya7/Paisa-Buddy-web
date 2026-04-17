@@ -71,7 +71,7 @@ const DocumentAssistant = () => {
                     </div>
                     <div className="flex items-center gap-4">
                         <div className="bg-[#1E3A2F] text-white px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest flex items-center gap-2 shadow-lg shadow-emerald-900/10">
-                            <Sparkles size={12} className="text-emerald-400" /> Groq AI Active
+                            <Sparkles size={12} className="text-emerald-400" /> Agentic AI active
                         </div>
                     </div>
                 </header>

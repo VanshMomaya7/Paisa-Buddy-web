@@ -1,54 +1,44 @@
-import Groq from 'groq-sdk';
-import { db } from '../../../firebase'; 
-import { doc, getDoc, setDoc, collection, getDocs, query, orderBy, limit, Timestamp } from 'firebase/firestore';
+import Groq from "groq-sdk";
 
 const groq = new Groq({ apiKey: process.env.NEXT_PUBLIC_GROQ_API_KEY });
 
+/**
+ * Groq-only route: no Firestore here (server has no Firebase Auth; rules would deny).
+ * Client sends serialized transactions; client persists the forecast with the signed-in SDK.
+ */
 export async function POST(req) {
   try {
-    const body = await req.text();
-    if (!body) return Response.json({ error: 'Empty body' }, { status: 400 });
-    const { userId, txCount } = JSON.parse(body);
-    
-    if (!userId) return Response.json({ error: 'User ID required' }, { status: 400 });
-
-    const analyticsRef = doc(db, `users/${userId}/analytics/money_weather`);
-    
-    const analyticsSnap = await getDoc(analyticsRef);
-    const currentAnalytics = analyticsSnap.exists() ? analyticsSnap.data() : null;
-
-    // If txCount hasn't changed, don't re-run LLM
-    if (currentAnalytics && currentAnalytics.lastTxCount === txCount) {
-      return Response.json(currentAnalytics);
+    if (!process.env.NEXT_PUBLIC_GROQ_API_KEY) {
+      return Response.json(
+        { error: "GROQ API key not configured." },
+        { status: 503 }
+      );
     }
 
-    // Fetch transactions for context
-    const txRef = collection(db, `users/${userId}/transactions`);
-    const q = query(txRef, orderBy('date', 'desc'), limit(30));
-    const txSnap = await getDocs(q);
-    
-    const transactions = txSnap.docs.map(d => {
-      const data = d.data();
-      return {
-        title: data.title,
-        amount: data.amount,
-        type: data.type,
-        category: data.category,
-        date: data.date?.toDate().toISOString().split('T')[0]
-      };
-    });
+    const body = await req.text();
+    if (!body) return Response.json({ error: "Empty body" }, { status: 400 });
 
-    // Calculate current balance
-    const allTxSnap = await getDocs(collection(db, `users/${userId}/transactions`));
-    const balance = allTxSnap.docs.reduce((acc, d) => {
-      const data = d.data();
-      return acc + (data.type === 'income' ? data.amount : -data.amount);
+    const { userId, txCount, transactions: txPayload } = JSON.parse(body);
+
+    if (!userId)
+      return Response.json({ error: "User ID required" }, { status: 400 });
+    if (!Array.isArray(txPayload)) {
+      return Response.json(
+        { error: "transactions array required (from client)" },
+        { status: 400 }
+      );
+    }
+
+    const recent = txPayload.slice(0, 30);
+    const balance = txPayload.reduce((acc, t) => {
+      const amt = Number(t.amount) || 0;
+      return acc + (t.type === "income" ? amt : -amt);
     }, 0);
 
     const completion = await groq.chat.completions.create({
       messages: [
         {
-          role: 'system',
+          role: "system",
           content: `You are a financial forecasting ML engine. Analyze recent transactions and current balance to predict the next 90 days of cash flow.
           
           Return ONLY valid raw JSON with:
@@ -66,31 +56,28 @@ export async function POST(req) {
           
           Context:
           Current Balance: ₹${balance}
-          Recent History: ${JSON.stringify(transactions)}`,
+          Transaction count: ${txPayload.length} (using ${recent.length} recent for detail)
+          Recent History: ${JSON.stringify(recent)}`,
         },
       ],
-      model: 'llama-3.3-70b-versatile',
+      model: "llama-3.3-70b-versatile",
       temperature: 0.6,
       max_completion_tokens: 3000,
     });
 
-    const raw = completion.choices[0]?.message?.content || '';
+    const raw = completion.choices[0]?.message?.content || "";
     const jsonMatch = raw.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) throw new Error('Failed to parse LLM response');
+    if (!jsonMatch) throw new Error("Failed to parse LLM response");
     const forecast = JSON.parse(jsonMatch[0]);
 
     const updatedAnalytics = {
       ...forecast,
-      lastTxCount: txCount,
-      updatedAt: Timestamp.now()
+      lastTxCount: typeof txCount === "number" ? txCount : txPayload.length,
     };
 
-    await setDoc(analyticsRef, updatedAnalytics, { merge: true });
-
     return Response.json(updatedAnalytics);
-
   } catch (err) {
-    console.error('Weather forecast error:', err);
+    console.error("Weather forecast error:", err);
     return Response.json({ error: err.message }, { status: 500 });
   }
 }

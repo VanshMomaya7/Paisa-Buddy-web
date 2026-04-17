@@ -146,9 +146,10 @@ function AIInsightsPanel({ budgets, settings, transactions, weather, mode }) {
   const [loading, setLoading] = useState(false);
   const [score, setScore] = useState(null);
   const [summary, setSummary] = useState('');
+  const [error, setError] = useState('');
 
   const fetchInsights = async () => {
-    if (!budgets.length) return;
+    setError('');
     setLoading(true);
     try {
       const res = await fetch('/api/budget-insights', {
@@ -157,11 +158,21 @@ function AIInsightsPanel({ budgets, settings, transactions, weather, mode }) {
         body: JSON.stringify({ budgets, settings, transactions, weather, mode }),
       });
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Request failed');
+      }
       setInsights(data.insights || []);
-      setScore(data.score || null);
+      setScore(typeof data.score === 'number' ? data.score : null);
       setSummary(data.summary || '');
-    } catch (e) { console.error(e); }
-    setLoading(false);
+    } catch (e) {
+      console.error(e);
+      setError('Could not load insights. Check your connection and Groq API key.');
+      setInsights(null);
+      setScore(null);
+      setSummary('');
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -173,7 +184,7 @@ function AIInsightsPanel({ budgets, settings, transactions, weather, mode }) {
   return (
     <div className="bg-white rounded-3xl p-6 shadow-sm border border-[#CFE3D8]">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-bold text-gray-500 flex items-center gap-2"><Brain size={18} /> Groq AI Insights</h3>
+        <h3 className="text-sm font-bold text-gray-500 flex items-center gap-2"><Brain size={18} /> Agentic AI insights</h3>
         <button onClick={fetchInsights} disabled={loading} className="text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-[#1E3A2F] flex items-center gap-1 transition-colors disabled:opacity-50">
           <RefreshCw size={12} className={loading ? 'animate-spin' : ''} /> {loading ? 'Analyzing...' : 'Refresh'}
         </button>
@@ -191,14 +202,18 @@ function AIInsightsPanel({ budgets, settings, transactions, weather, mode }) {
         </div>
       )}
 
+      {error && (
+        <p className="text-xs text-rose-600 font-medium mb-3 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2">{error}</p>
+      )}
+
       {loading && (
         <div className="space-y-3">
           {[1, 2, 3].map(i => <div key={i} className="h-16 bg-[#FAFAF7] rounded-2xl animate-pulse" />)}
-          <p className="text-center text-xs text-gray-400"><Sparkles size={12} className="inline mr-1" />Groq analyzing your data...</p>
+          <p className="text-center text-xs text-gray-400"><Sparkles size={12} className="inline mr-1" />Agentic AI analyzing your data...</p>
         </div>
       )}
 
-      {!loading && insights && (
+      {!loading && insights && insights.length > 0 && (
         <div className="space-y-3">
           {insights.map((ins, i) => {
             const s = INSIGHT_STYLES[ins.type] || INSIGHT_STYLES.tip;
@@ -217,9 +232,14 @@ function AIInsightsPanel({ budgets, settings, transactions, weather, mode }) {
         </div>
       )}
 
-      {!loading && !insights && (
-        <button onClick={fetchInsights} className="w-full bg-[#1E3A2F] text-white px-6 py-3 rounded-2xl font-black text-sm flex items-center gap-2 justify-center hover:bg-emerald-900 transition-all">
-          <Brain size={16} /> Generate AI Insights
+      {!loading && (!insights || insights.length === 0) && (
+        <button
+          type="button"
+          onClick={fetchInsights}
+          disabled={loading}
+          className="w-full bg-[#1E3A2F] text-white px-6 py-3 rounded-2xl font-black text-sm flex items-center gap-2 justify-center hover:bg-emerald-900 transition-all disabled:opacity-60"
+        >
+          <Brain size={16} /> Generate AI insights
         </button>
       )}
     </div>
@@ -255,7 +275,7 @@ export default function AdaptiveBudgeting() {
       <header className="mb-8">
         <h1 className="text-3xl font-black text-[#1E3A2F] tracking-tight">Adaptive Budgeting</h1>
         <p className="text-sm font-medium text-gray-500 mt-1">
-          Dynamic constraints for volatile incomes · {loading ? 'Syncing...' : `${budgets.length} envelopes · Firebase + Groq + SerpAPI`}
+          Dynamic constraints for volatile incomes · {loading ? 'Syncing...' : `${budgets.length} envelopes · Firebase + Agentic AI + SerpAPI`}
         </p>
       </header>
 

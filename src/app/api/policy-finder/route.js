@@ -1,78 +1,119 @@
-import Groq from 'groq-sdk';
+import Groq from "groq-sdk";
 
 const groq = new Groq({ apiKey: process.env.NEXT_PUBLIC_GROQ_API_KEY });
 
-// POST /api/policy-finder — find insurance policies + SerpAPI live data
+const FALLBACK_POLICIES = [
+  {
+    id: 1,
+    name: "Arogya Sanjeevani Policy",
+    provider: "Star Health and Allied Insurance",
+    premium: "₹8,200/yr",
+    coverage: "₹5 Lakhs sum insured",
+    link: "https://www.starhealth.in/health-insurance-plans/arogya-sanjeevani-policy",
+    match: 92,
+    pros: [
+      "Standardised product mandated by IRDAI — easy to compare across insurers",
+      "Cashless hospitalisation across a wide network in Maharashtra",
+    ],
+    con: "Outpatient and dental usually not covered unless rider bought",
+    whyGigWorker:
+      "Affordable hospitalisation cover when you do not get employer health insurance as a gig rider.",
+  },
+  {
+    id: 2,
+    name: "Optima Secure",
+    provider: "HDFC ERGO General Insurance",
+    premium: "₹9,500/yr",
+    coverage: "₹10 Lakhs sum insured",
+    link: "https://www.hdfcergo.com/health-insurance/optima-secure-health-insurance",
+    match: 88,
+    pros: [
+      "Restoration benefit useful if you exhaust sum insured in a year",
+      "No-claim bonus builds up for continuous renewal",
+    ],
+    con: "Premium rises with age band at renewal",
+    whyGigWorker:
+      "Higher sum insured suits riders who want buffer beyond basic floater plans.",
+  },
+  {
+    id: 3,
+    name: "Comprehensive Two-Wheeler Insurance",
+    provider: "ICICI Lombard General Insurance",
+    premium: "₹3,200/yr",
+    coverage: "Own damage + ₹15L third-party liability",
+    link: "https://www.icicilombard.com/motor-insurance/two-wheeler-insurance",
+    match: 90,
+    pros: [
+      "Legally required third-party cover for delivery use on public roads",
+      "Add-on personal accident cover for rider safety",
+    ],
+    con: "Consumables and zero-dep are optional paid add-ons",
+    whyGigWorker:
+      "Essential for bike-based delivery — protects vehicle, liability, and accident risk on the job.",
+  },
+];
+
+// POST /api/policy-finder — Agentic AI (Groq) generates realistic Indian policy options (no SerpAPI)
 export async function POST(req) {
   try {
-    const { premiumAmount, insuranceType } = await req.json();
-
-    // Step 1: Get live policy data from SerpAPI
-    let serpContext = '';
-    try {
-      const apiKey = process.env.NEXT_PUBLIC_SERP_API_KEY || process.env.SERP_API_KEY;
-      const serpQuery = `best ${insuranceType} insurance India ${premiumAmount} rupees yearly premium 2025 2026 top plans`;
-      const serpRes = await fetch(
-        `https://serpapi.com/search.json?q=${encodeURIComponent(serpQuery)}&gl=in&hl=en&num=5&api_key=${apiKey}`,
-        { next: { revalidate: 3600 } }
-      );
-      const serpData = await serpRes.json();
-      const snippets = (serpData.organic_results || []).slice(0, 3)
-        .map(r => `${r.title} (Link: ${r.link}): ${r.snippet}`)
-        .filter(Boolean)
-        .join('\n');
-      if (snippets) serpContext = `\n\nLive web data about current Indian ${insuranceType} insurance plans with official links:\n${snippets}`;
-    } catch (e) {
-      console.warn('SerpAPI policy search skipped:', e.message);
+    if (!process.env.NEXT_PUBLIC_GROQ_API_KEY) {
+      return Response.json({ policies: FALLBACK_POLICIES });
     }
 
-    // Step 2: Groq generates structured policy recommendations
+    const { premiumAmount, insuranceType } = await req.json();
+    const budget = Number(premiumAmount) || 25000;
+    const type = insuranceType || "Health";
+
     const completion = await groq.chat.completions.create({
       messages: [
         {
-          role: 'system',
-          content: 'You are an expert Indian insurance advisor. You provide real links from the context provided. Return ONLY valid raw JSON array, no markdown, no code blocks.',
+          role: "system",
+          content: `You are a senior insurance advisor for the Indian market (IRDAI-regulated insurers only: LIC, HDFC Life, ICICI Prudential, SBI Life, Max Life, Bajaj Allianz Life, Star Health, Niva Bupa, HDFC ERGO, ICICI Lombard, Care Health, Tata AIG, etc.).
+
+Generate realistic, legally plausible product names and benefits as commonly sold in India (2025–26). Premiums must be credible for the budget band in INR (annual unless motor monthly is standard).
+
+Return ONLY a valid raw JSON array — no markdown fences, no commentary.`,
         },
         {
-          role: 'user',
-          content: `Suggest 3 specific, real Indian ${insuranceType} insurance policies for a yearly premium budget of ₹${premiumAmount}. The person is a gig delivery worker (Swiggy/Zomato) in Pune, Maharashtra.${serpContext}
-          
-          Use the provided links if they match the policy.
+          role: "user",
+          content: `Suggest exactly 3 DISTINCT ${type} insurance options for India.
 
-          Return a raw JSON array with 3 objects, each having:
-          - id: 1, 2, or 3
-          - name: specific policy name (real product name)
-          - provider: real Indian insurance company
-          - premium: formatted string like "₹12k/yr"
-          - coverage: formatted string like "₹5 Lakhs"
-          - link: URL to apply or learn more (use a real link from the web data if available, or a real official page URL)
-          - match: number 70-98 (match score)
-          - pros: array of exactly 2 short strings (max 10 words each)
-          - con: 1 short string limitation (max 12 words)
-          - whyGigWorker: 1 sentence why this suits gig workers specifically`,
+Inputs:
+- Approximate yearly premium budget: ₹${budget} (choose products that fit this band; explain if slightly above/below).
+- Persona: gig economy delivery partner (food/grocery) in Pune, Maharashtra; typically 25–40 years; no corporate group cover.
+
+Requirements for each object in the JSON array:
+- id: 1, 2, 3
+- name: specific product name as marketed in India (not generic)
+- provider: full insurer name as registered in India
+- premium: string like "₹12,000/yr" or "₹850/month" as appropriate for ${type}
+- coverage: concise Indian phrasing (sum insured / SA / IDV / third-party as applicable)
+- link: a single https URL — prefer the insurer's official Indian website product page; if unsure, use the insurer's India homepage or a well-known aggregator path (policybazaar, insurer domain only)
+- match: integer 74–96 (how well it fits the persona)
+- pros: array of exactly 2 strings (max 14 words each), India-specific (cashless network, Section 80C/80D where relevant, NCB, PA cover, etc.)
+- con: one honest limitation (max 16 words)
+- whyGigWorker: one sentence on gig-worker fit in India
+
+Use Indian regulatory context where useful (IRDAI, mandatory motor third-party, health sum insured in lakhs).`,
         },
       ],
-      model: 'llama-3.3-70b-versatile',
-      temperature: 0.7,
-      max_completion_tokens: 800,
+      model: "llama-3.3-70b-versatile",
+      temperature: 0.55,
+      max_completion_tokens: 1400,
     });
 
-    const raw = completion.choices[0]?.message?.content || '';
+    const raw = completion.choices[0]?.message?.content || "";
     const jsonMatch = raw.match(/\[[\s\S]*\]/);
-    if (!jsonMatch) throw new Error('No JSON array in response');
+    if (!jsonMatch) throw new Error("No JSON array in response");
     const policies = JSON.parse(jsonMatch[0]);
 
-    return Response.json({ policies, hasSerpData: !!serpContext });
+    if (!Array.isArray(policies) || policies.length === 0) {
+      throw new Error("Empty policies array");
+    }
 
+    return Response.json({ policies });
   } catch (err) {
-    console.error('Policy finder error:', err);
-    return Response.json({
-      policies: [
-        { id: 1, name: 'Arogya Sanjeevani', provider: 'Star Health', premium: '₹8k/yr', coverage: '₹5 Lakhs', link: 'https://www.starhealth.in/health-insurance-plans/arogya-sanjeevani-policy', match: 92, pros: ['Covers hospitalization fully', 'Cashless across 14,000 hospitals'], con: 'No outpatient coverage', whyGigWorker: 'Affordable entry-level health cover ideal for gig workers without employer insurance.' },
-        { id: 2, name: 'e-Term II', provider: 'LIC', premium: '₹6k/yr', coverage: '₹50 Lakhs', link: 'https://licindia.in/lics-e-term-online-term-insurance-plan-825', match: 85, pros: ['Highest claim settlement ratio', 'Pure term at lowest premium'], con: 'No maturity benefit', whyGigWorker: 'Provides family security at a premium that fits a delivery partner\'s budget.' },
-        { id: 3, name: 'Two-Wheeler Package', provider: 'Bajaj Allianz', premium: '₹3k/yr', coverage: 'Bike + ₹1L PA', link: 'https://www.bajajallianz.com/motor-insurance/two-wheeler-insurance-online.html', match: 88, pros: ['Mandatory for riding + accidents', 'Personal accident cover included'], con: 'Engine protection costs extra', whyGigWorker: 'Essential for delivery bikes — covers both bike damage and personal accidents on the road.' },
-      ],
-      hasSerpData: false,
-    });
+    console.error("Policy finder error:", err);
+    return Response.json({ policies: FALLBACK_POLICIES });
   }
 }

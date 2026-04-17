@@ -44,7 +44,7 @@ const Scene = () => {
                 Ledger Hash
               </p>
               <p className="text-gray-200 font-mono text-[10px] truncate">
-                finc_auth_8829x_secure
+                paisa_auth_8829x_secure
               </p>
             </div>
           </div>
@@ -82,7 +82,7 @@ const Scene = () => {
   );
 };
 
-const FincogniaLandingPage = () => {
+const PaisaBuddyLandingPage = () => {
   const router = useRouter();
   const container = useRef();
   const [index, setIndex] = useState(0);
@@ -129,7 +129,7 @@ const FincogniaLandingPage = () => {
         </h1>
 
         <p className="max-w-2xl mx-auto text-lg md:text-xl text-gray-500 leading-relaxed">
-          Fincognia is an AI financial co-pilot that forecasts cashflow storms
+          Paisa Buddy is an AI financial co-pilot that forecasts cashflow storms
           and{" "}
           <span className="text-[#1E3A2F] font-semibold">
             autonomously acts
@@ -226,7 +226,7 @@ const FincogniaLandingPage = () => {
               Autonomous Agentic Actions
             </h3>
             <p className="opacity-70 text-sm mt-4">
-              With your consent, Fincognia locks safety buffers and pauses
+              With your consent, Paisa Buddy locks safety buffers and pauses
               subscriptions when the risk of an EMI bounce exceeds 85%.
             </p>
             <div className="mt-8 pt-6 border-t border-white/10 flex items-center gap-4">
@@ -258,4 +258,4 @@ const FincogniaLandingPage = () => {
   );
 };
 
-export default FincogniaLandingPage;
+export default PaisaBuddyLandingPage;

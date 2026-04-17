@@ -3,7 +3,7 @@
 import React, { useState } from "react"
 import { TrendingUp } from "lucide-react"
 import { CartesianGrid, Area, AreaChart, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts"
-import { useFirestoreUserId, useMoneyWeather } from "../../lib/useFirestore"
+import { useFirestoreUserId, useMoneyWeather, useTransactions, transactionsForWeatherApi, persistMoneyWeatherAnalytics } from "../../lib/useFirestore"
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
@@ -21,23 +21,32 @@ export function ForecastChart() {
   const [activeTab, setActiveTab] = useState("30D")
   const { userId } = useFirestoreUserId()
   const { data: weather, loading } = useMoneyWeather(userId)
+  const { transactions } = useTransactions(userId)
 
-  // Auto-trigger AI if missing or stale
+  // Auto-trigger AI if missing (needs transactions from client for API)
   React.useEffect(() => {
-    if (!userId) return;
+    if (!userId || transactions.length === 0) return;
     const refresh = async () => {
       try {
-        await fetch('/api/weather-forecast', {
+        const payload = transactionsForWeatherApi(transactions)
+        const res = await fetch('/api/weather-forecast', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId, txCount: -1 }) // Use -1 to force refresh if missing
-        });
+          body: JSON.stringify({
+            userId,
+            txCount: transactions.length,
+            transactions: payload,
+          }),
+        })
+        const data = await res.json()
+        if (!res.ok || data.error) throw new Error(data.error || res.statusText)
+        await persistMoneyWeatherAnalytics(userId, data, transactions.length)
       } catch (e) {
         console.error('Forecast refresh error:', e);
       }
     };
     if (!weather) refresh();
-  }, [userId, weather]);
+  }, [userId, weather, transactions.length]);
 
   const getData = () => {
     if (!weather?.forecastData) return []
@@ -119,7 +128,7 @@ export function ForecastChart() {
           <TrendingUp className={`h-4 w-4 ${solvencyIncrease >= 0 ? 'text-emerald-500' : 'text-rose-500 rotate-180'}`} />
         </div>
         <p className="text-gray-400 text-[10px]">
-          Groq AI analyzing {weather?.lastTxCount || 0} patterns for {activeTab} period.
+          Agentic AI analyzing {weather?.lastTxCount || 0} patterns for {activeTab} period.
         </p>
       </div>
     </div>

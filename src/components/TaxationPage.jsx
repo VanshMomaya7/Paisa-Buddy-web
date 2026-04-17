@@ -19,7 +19,7 @@ const TaxationPage = () => {
 
     // ── Chat State ─────────────────────────────────────────────────────────────
     const [chatHistory, setChatHistory] = useState([
-        { role: 'model', text: "Hello! I am your AI Chartered Accountant powered by Groq. Ask me anything about Indian taxes, ITR filing, Section 80C, gig worker deductions, or anything tax-related." }
+        { role: 'model', text: "Hello! I am your AI Chartered Accountant powered by agentic AI. Ask me anything about Indian taxes, ITR filing, Section 80C, gig worker deductions, or anything tax-related." }
     ]);
     const [chatInput, setChatInput] = useState('');
     const [isChatThinking, setIsChatThinking] = useState(false);
@@ -39,7 +39,7 @@ const TaxationPage = () => {
 
     // ── Handlers ───────────────────────────────────────────────────────────────
 
-    // Auto-fill via Groq API
+    // Auto-fill via agentic AI API
     const handleAutoFill = async () => {
         setIsAutoFilling(true);
         try {
@@ -69,7 +69,7 @@ const TaxationPage = () => {
         setItrData({ pan: '', aadhaar: '', assessmentYear: '2025-26', grossIncome: '', deductions80C: '', deductions80D: '', tdsDeducted: '' });
     };
 
-    // Groq-powered chatbot
+    // Agentic AI chatbot
     const handleChatSubmit = async (e) => {
         e.preventDefault();
         if (!chatInput.trim()) return;
@@ -92,7 +92,7 @@ const TaxationPage = () => {
         }
     };
 
-    // Groq + SerpAPI tax update summary
+    // Agentic AI + SerpAPI tax update summary
     const handleUpdateClick = async (update) => {
         setSelectedUpdate(update);
         setUpdateSummary('');
@@ -143,7 +143,7 @@ const TaxationPage = () => {
                         </button>
                         <div>
                             <h1 className="text-3xl font-black uppercase tracking-tight">Taxation Agent</h1>
-                            <p className="text-xs text-gray-400 font-medium mt-0.5">Groq AI · SerpAPI · ITR Filing Assistant</p>
+                            <p className="text-xs text-gray-400 font-medium mt-0.5">Agentic AI · SerpAPI · ITR Filing Assistant</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-4">
@@ -178,11 +178,11 @@ const TaxationPage = () => {
                             <div className="flex justify-between items-start mb-6 border-b border-[#CFE3D8]/50 pb-4">
                                 <div>
                                     <h3 className="text-lg font-black uppercase tracking-tight mb-1">ITR Filing Assistant</h3>
-                                    <p className="text-xs text-gray-400 font-bold uppercase tracking-widest">E-File your returns · Powered by Groq AI</p>
+                                    <p className="text-xs text-gray-400 font-bold uppercase tracking-widest">E-File your returns · Powered by Agentic AI</p>
                                 </div>
                                 <button onClick={handleAutoFill} disabled={isAutoFilling}
                                     className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-xl text-xs font-bold uppercase tracking-wide shadow-lg hover:scale-105 transition-all disabled:opacity-70">
-                                    {isAutoFilling ? <><span className="animate-spin">⚡</span> Groq Working...</> : <><Sparkles size={14} /> Auto-fill with Groq</>}
+                                    {isAutoFilling ? <><span className="animate-spin">⚡</span> Agentic AI working...</> : <><Sparkles size={14} /> Auto-fill with Agentic AI</>}
                                 </button>
                             </div>
 
@@ -267,7 +267,7 @@ const TaxationPage = () => {
                             <div className="flex justify-between items-center mb-5">
                                 <div>
                                     <h3 className="text-sm font-bold uppercase tracking-widest text-gray-400">Recent Policy Updates</h3>
-                                    <p className="text-[10px] text-gray-300 font-medium">Click any card → Groq AI + SerpAPI explains impact</p>
+                                    <p className="text-[10px] text-gray-300 font-medium">Click any card → Agentic AI + SerpAPI explains impact</p>
                                 </div>
                                 <div className="flex items-center gap-1.5 text-[10px] font-bold text-gray-400">
                                     <Globe size={12} /> Live
@@ -293,13 +293,13 @@ const TaxationPage = () => {
                         </div>
                     </div>
 
-                    {/* ── RIGHT: Groq Tax Chatbot ─────────────────────────────── */}
+                    {/* ── RIGHT: Agentic AI tax chatbot ─────────────────────────────── */}
                     <div className="lg:col-span-1 bg-white rounded-[32px] border border-[#CFE3D8] shadow-lg overflow-hidden flex flex-col" style={{ height: '680px' }}>
                         <div className="p-5 border-b border-[#CFE3D8] bg-[#FAFAF7]">
                             <h3 className="text-base font-black uppercase tracking-tight flex items-center gap-2">
                                 <MessageSquare size={18} className="text-emerald-600" /> AI Tax CA
                             </h3>
-                            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-0.5">Groq llama-3.3-70b · Instant responses</p>
+                            <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mt-0.5">Agentic AI · Instant responses</p>
                         </div>
 
                         {/* Suggested questions */}
@@ -328,7 +328,7 @@ const TaxationPage = () => {
                                         {[0, 0.15, 0.3].map((delay, i) => (
                                             <span key={i} className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-bounce" style={{ animationDelay: `${delay}s` }} />
                                         ))}
-                                        <span className="text-[10px] text-gray-400 font-medium ml-1">Groq thinking...</span>
+                                        <span className="text-[10px] text-gray-400 font-medium ml-1">Agentic AI thinking...</span>
                                     </div>
                                 </div>
                             )}
@@ -364,7 +364,7 @@ const TaxationPage = () => {
                             </div>
 
                             <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-gray-400 mb-4">
-                                <Sparkles size={10} className="text-emerald-500" /> Groq AI + SerpAPI · Live Summary
+                                <Sparkles size={10} className="text-emerald-500" /> Agentic AI + SerpAPI · Live Summary
                                 <Globe size={10} />
                             </div>
 
@@ -374,7 +374,7 @@ const TaxationPage = () => {
                                         <div className="flex gap-1">
                                             {[0, 0.15, 0.3].map((d, i) => <span key={i} className="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style={{ animationDelay: `${d}s` }} />)}
                                         </div>
-                                        <span className="text-xs font-bold text-gray-400">Groq + SerpAPI analyzing impact...</span>
+                                        <span className="text-xs font-bold text-gray-400">Agentic AI + SerpAPI analyzing impact...</span>
                                     </div>
                                 ) : (
                                     <p className="text-sm text-[#1E3A2F]/80 leading-relaxed">{updateSummary}</p>

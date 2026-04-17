@@ -2,11 +2,11 @@
 
 import React, { useState } from "react";
 import useAuthStore from "../store/useAuthStore";
-import { useRouter as useNavigate } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 
 const AuthModal = () => {
   const { isLoginOpen, isSignUpOpen, closeModals, openSignUp, openLogin, loginWithGoogle, login, signup, loading, error } = useAuthStore();
-  const navigate = useNavigate();
+  const router = useRouter();
 
   // Local state
   const [showPassword, setShowPassword] = useState(false);
@@ -22,12 +22,12 @@ const AuthModal = () => {
     } else {
       await signup(email, password);
     }
-    navigate('/dashboard');
+    router.push('/dashboard');
   };
 
   const handleGoogleLogin = async () => {
     await loginWithGoogle();
-    navigate('/dashboard');
+    router.push('/dashboard');
   };
 
   return (
@@ -45,7 +45,7 @@ const AuthModal = () => {
         </button>
 
         <div className="text-center mb-8">
-          <div className="text-xl font-black tracking-tighter mb-2">FINCOGNIA</div>
+          <div className="text-xl font-black tracking-tighter mb-2">Paisa Buddy</div>
           <h2 className="text-2xl font-bold text-[#1E3A2F]">
             {isLoginOpen ? "Welcome Back" : "Start Earning"}
           </h2>
@@ -123,7 +123,7 @@ const AuthModal = () => {
         </form>
 
         <p className="text-center text-xs text-gray-400 mt-8">
-          {isLoginOpen ? "New to Fincognia?" : "Already have an account?"}
+          {isLoginOpen ? "New to Paisa Buddy?" : "Already have an account?"}
           <button
             onClick={isLoginOpen ? openSignUp : openLogin}
             className="ml-2 font-bold text-[#1E3A2F] hover:underline"

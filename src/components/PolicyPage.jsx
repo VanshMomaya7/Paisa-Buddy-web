@@ -1,7 +1,7 @@
 "use client";
 import React, { useState } from 'react';
 import useAuthStore from '../store/useAuthStore';
-import { Clock, Check, X, Star, Filter, MoreHorizontal, Plus, ChevronLeft, ChevronRight, Globe, Sparkles } from 'lucide-react';
+import { Clock, Check, X, Star, Filter, MoreHorizontal, Plus, ChevronLeft, ChevronRight, Sparkles, ExternalLink } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import ApplicationFormModal from './ApplicationFormModal';
 
@@ -105,7 +105,6 @@ const PolicyPage = () => {
     const [insuranceType, setInsuranceType] = useState('Health');
     const [loading, setLoading] = useState(false);
     const [generatedPolicies, setGeneratedPolicies] = useState([]);
-    const [hasSerpData, setHasSerpData] = useState(false);
     const [selectedPolicy, setSelectedPolicy] = useState(null);
 
     const suggestedPolicies = [
@@ -115,7 +114,7 @@ const PolicyPage = () => {
         { id: 4, name: 'PM-SYM Pension', provider: 'Govt. Scheme', premium: '₹55/mo', coverage: '₹3k/mo@60', match: 96, link: 'https://www.licindia.in/Products/Pension-Plans/Pradhan-Mantri-Shram-Yogi-Maandhan' },
     ];
 
-    // Uses /api/policy-finder — Groq + SerpAPI
+    // Uses /api/policy-finder — Agentic AI (India-realistic policies)
     const fetchPolicies = async () => {
         if (!premiumAmount || !insuranceType) return;
         setLoading(true);
@@ -127,7 +126,6 @@ const PolicyPage = () => {
             });
             const data = await res.json();
             setGeneratedPolicies(data.policies || []);
-            setHasSerpData(data.hasSerpData || false);
         } catch (e) {
             console.error(e);
             alert('Failed to find policies. Please try again.');
@@ -148,7 +146,7 @@ const PolicyPage = () => {
                         </button>
                         <div>
                             <h1 className="text-3xl font-black uppercase tracking-tight">Policy Agent</h1>
-                            <p className="text-xs text-gray-400 font-medium mt-0.5">Groq AI · SerpAPI · Gemini Auto-fill</p>
+                            <p className="text-xs text-gray-400 font-medium mt-0.5">Agentic AI · India-focused policy picks</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-4">
@@ -197,9 +195,9 @@ const PolicyPage = () => {
                                     className={`w-full py-4 rounded-2xl text-sm font-bold uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${loading || !premiumAmount
                                         ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
                                         : 'bg-[#1E3A2F] text-white hover:bg-[#2A4D3F] shadow-lg hover:scale-[1.02]'}`}>
-                                    {loading ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Groq + SerpAPI...</> : <><Sparkles size={14} /> Find Best Policies</>}
+                                    {loading ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> Agentic AI analyzing...</> : <><Sparkles size={14} /> Find Best Policies</>}
                                 </button>
-                                <p className="text-[10px] text-gray-400 text-center font-medium">Groq AI · SerpAPI live data</p>
+                                <p className="text-[10px] text-gray-400 text-center font-medium">IRDAI-style realistic options — verify on insurer site before buying</p>
                             </div>
                         </div>
 
@@ -251,7 +249,7 @@ const PolicyPage = () => {
                                     <Star size={20} className="text-emerald-500 fill-emerald-500" /> AI Recommendations
                                 </h2>
                                 <p className="text-[10px] text-gray-400 font-medium mt-0.5 flex items-center justify-center gap-1">
-                                    {hasSerpData ? <><Globe size={10} className="text-emerald-500" /> Enhanced with live SerpAPI insurance data</> : 'Groq AI · llama-3.3-70b'}
+                                    Modelled for Indian insurers & gig-worker profiles
                                 </p>
                             </div>
                             <div className="h-[1px] flex-1 bg-[#CFE3D8]" />
@@ -302,11 +300,18 @@ const PolicyPage = () => {
                                             <p className="text-xs text-emerald-800 font-medium leading-relaxed">{policy.whyGigWorker}</p>
                                         </div>
                                     )}
-                                    <div className="mt-2">
+                                    <div className="mt-2 flex flex-col gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSelectedPolicy(policy)}
+                                            className="w-full py-4 bg-gradient-to-r from-emerald-600 to-teal-700 text-white text-[10px] font-black uppercase tracking-widest rounded-2xl hover:opacity-95 transition-all shadow-lg flex items-center justify-center gap-2"
+                                        >
+                                            <Sparkles size={14} /> Agentic auto fill
+                                        </button>
                                         {policy.link && (
                                             <a href={policy.link} target="_blank" rel="noopener noreferrer"
                                                 className="w-full py-4 bg-[#1E3A2F] text-white text-[10px] font-black uppercase tracking-widest rounded-2xl hover:bg-[#2A4D3F] transition-all shadow-lg flex items-center justify-center gap-2 group">
-                                                Visit Official Site <ExternalLink size={14} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+                                                Visit official site <ExternalLink size={14} className="group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
                                             </a>
                                         )}
                                     </div>

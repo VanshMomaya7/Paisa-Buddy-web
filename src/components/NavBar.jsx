@@ -16,7 +16,7 @@ const NavBar = () => {
   return (
     <nav className="fixed top-6 left-1/2 -translate-x-1/2 w-[90%] max-w-5xl h-14 bg-white/40 backdrop-blur-xl border border-white/30 rounded-full flex items-center justify-between px-8 z-50">
       <div className="text-lg font-black tracking-tighter text-[#1E3A2F] cursor-pointer" onClick={() => router.push('/')}>
-        FINCOGNIA
+        Paisa Buddy
       </div>
 
       {!user && (

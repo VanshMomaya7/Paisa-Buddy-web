@@ -23,6 +23,10 @@ const useAuthStore = create((set) => ({
   // Initialize Auth Listener
   initializeAuth: () => {
     set({ loading: true });
+    if (!auth) {
+      set({ user: null, loading: false });
+      return () => {};
+    }
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       set({ user, loading: false });
     });
@@ -31,6 +35,10 @@ const useAuthStore = create((set) => ({
 
   // Signup
   signup: async (email, password) => {
+    if (!auth) {
+      set({ error: "Firebase is not configured.", loading: false });
+      throw new Error("Firebase is not configured.");
+    }
     set({ loading: true, error: null });
     try {
       await createUserWithEmailAndPassword(auth, email, password);
@@ -44,6 +52,10 @@ const useAuthStore = create((set) => ({
 
   // Login
   login: async (email, password) => {
+    if (!auth) {
+      set({ error: "Firebase is not configured.", loading: false });
+      throw new Error("Firebase is not configured.");
+    }
     set({ loading: true, error: null });
     try {
       await signInWithEmailAndPassword(auth, email, password);
@@ -56,6 +68,10 @@ const useAuthStore = create((set) => ({
 
   // Google Login
   loginWithGoogle: async () => {
+    if (!auth) {
+      set({ error: "Firebase is not configured.", loading: false });
+      throw new Error("Firebase is not configured.");
+    }
     set({ loading: true, error: null });
     try {
       const provider = new GoogleAuthProvider();
@@ -69,6 +85,7 @@ const useAuthStore = create((set) => ({
 
   // Logout
   logout: async () => {
+    if (!auth) return;
     try {
       await signOut(auth);
       set({ user: null });

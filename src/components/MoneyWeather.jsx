@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ReferenceLine } from 'recharts';
 import { Sun, Cloud, AlertTriangle, ShieldAlert, Zap, Clock, TrendingDown, TrendingUp } from 'lucide-react';
-import { useFirestoreUserId, useMoneyWeather, useTransactions } from '../lib/useFirestore';
+import { useFirestoreUserId, useMoneyWeather, useTransactions, transactionsForWeatherApi, persistMoneyWeatherAnalytics } from '../lib/useFirestore';
 
 export default function MoneyWeather() {
     const [horizon, setHorizon] = useState('30 Days');
@@ -14,11 +14,19 @@ export default function MoneyWeather() {
         if (!userId || transactions.length === 0) return;
         const refresh = async () => {
             try {
-                await fetch('/api/weather-forecast', {
+                const payload = transactionsForWeatherApi(transactions);
+                const res = await fetch('/api/weather-forecast', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ userId, txCount: transactions.length })
+                    body: JSON.stringify({
+                        userId,
+                        txCount: transactions.length,
+                        transactions: payload,
+                    }),
                 });
+                const data = await res.json();
+                if (!res.ok || data.error) throw new Error(data.error || res.statusText);
+                await persistMoneyWeatherAnalytics(userId, data, transactions.length);
             } catch (e) {
                 console.error(e);
             }

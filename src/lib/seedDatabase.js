@@ -1,105 +1,135 @@
 /**
- * Comprehensive Fincognia Database Seeder
- * User: ketangaikwad035@gmail.com
- * Context: Zomato + Swiggy delivery gig worker in Pune, Maharashtra
+ * Seeds demo data for the signed-in user. Aligns with top-level collections:
+ * users/{uid}, transactions (userId field), plus app subcollections under users/{uid}/...
  */
 
-import { collection, doc, setDoc, getDocs, query, where, addDoc, Timestamp } from 'firebase/firestore';
-import { db } from '../firebase';
+import {
+  collection,
+  doc,
+  setDoc,
+  getDocs,
+  addDoc,
+  Timestamp,
+} from "firebase/firestore";
+import { db } from "../firebase";
+import { COLLECTIONS, userDocRef, transactionsForUserQuery } from "./firestoreSchema";
 
-const USER_EMAIL = "ketangaikwad035@gmail.com";
-const USER_NAME = "Ketan Gaikwad";
+const daysAgo = (n) =>
+  Timestamp.fromDate(new Date(Date.now() - n * 86400000));
 
-// Utility: days ago as Firestore Timestamp
-const daysAgo = (n) => Timestamp.fromDate(new Date(Date.now() - n * 86400000));
+function nowMs() {
+  return Date.now();
+}
 
-export async function seedUserData() {
+function baseTransaction(uid, row) {
+  const ts = row.date instanceof Timestamp ? row.date : daysAgo(row.daysAgo ?? 0);
+  const ms = ts.toMillis();
+  const dateStr = ts.toDate().toISOString().split("T")[0];
+  return {
+    userId: uid,
+    title: row.title,
+    type: row.type,
+    category: row.category,
+    amount: row.amount,
+    date: dateStr,
+    timestamp: ms,
+    source: row.source || "app",
+    merchant: row.merchant ?? null,
+    account: row.account ?? null,
+    createdAt: ms,
+    updatedAt: ms,
+    isRecurring: false,
+    rawMessageId: null,
+  };
+}
+
+/**
+ * @param {import('firebase/auth').User} firebaseUser
+ * @returns {Promise<string | null>} Firebase uid
+ */
+export async function seedUserData(firebaseUser) {
+  if (!db || !firebaseUser?.uid) return null;
+
+  const uid = firebaseUser.uid;
+  const email = firebaseUser.email || "";
+  const displayName = firebaseUser.displayName || "";
+
   try {
-    // --- Find or create user doc ---
-    const usersRef = collection(db, "users");
-    const q = query(usersRef, where("email", "==", USER_EMAIL));
-    const snap = await getDocs(q);
+    const userRef = userDocRef(db, uid);
+    await setDoc(
+      userRef,
+      {
+        uid,
+        email,
+        fullName: displayName || null,
+        onboardingComplete: false,
+        createdAt: nowMs(),
+        updatedAt: nowMs(),
+        fixedObligations: 0,
+        dependents: 0,
+        customBufferTarget: 0,
+        customCurrentBuffer: 0,
+        priorities: null,
+        incomeType: null,
+        riskTolerance: null,
+      },
+      { merge: true }
+    );
 
-    let userId;
-    if (snap.empty) {
-      const ref = await addDoc(usersRef, {
-        email: USER_EMAIL,
-        displayName: USER_NAME,
-        phone: "+91-9876543210",
-        city: "Pune",
-        state: "Maharashtra",
-        occupation: "Gig Worker (Delivery)",
-        platforms: ["Swiggy", "Zomato", "Blinkit"],
-        bankAccount: "KOTAK 811",
-        ifsc: "KKBK0000958",
-        createdAt: Timestamp.now(),
-        budgetMode: "Survival",
-        eshramRegistered: true,
-        eshramUAN: "UAN-MH-28-2024-0091234",
-      });
-      userId = ref.id;
-    } else {
-      userId = snap.docs[0].id;
-      // Check if transactions already seeded
-      const txSnap = await getDocs(collection(db, `users/${userId}/transactions`));
-      if (txSnap.size > 5) {
-        console.log("DB already seeded, skipping.");
-        return userId;
-      }
+    const txQ = transactionsForUserQuery(db, uid);
+    const txSnap = await getDocs(txQ);
+
+    if (txSnap.size > 5) {
+      console.log("DB already seeded, skipping transactions.");
+      return uid;
     }
 
-    // --- TRANSACTIONS (45 days of realistic gig data) ---
-    const txRef = collection(db, `users/${userId}/transactions`);
-    const txSnap = await getDocs(txRef);
-    if (txSnap.empty) {
-      const transactions = [
-        // GIG INCOME
-        { title: "Swiggy Payout", amount: 1420, type: "income", category: "Gig Work", platform: "Swiggy", date: daysAgo(1) },
-        { title: "Zomato Payout", amount: 880, type: "income", category: "Gig Work", platform: "Zomato", date: daysAgo(2) },
-        { title: "Blinkit Payout", amount: 1650, type: "income", category: "Gig Work", platform: "Blinkit", date: daysAgo(3) },
-        { title: "Swiggy Weekend Bonus", amount: 500, type: "income", category: "Bonus", platform: "Swiggy", date: daysAgo(4) },
-        { title: "Zomato Tips", amount: 320, type: "income", category: "Tips", platform: "Zomato", date: daysAgo(5) },
-        { title: "Swiggy Payout", amount: 1180, type: "income", category: "Gig Work", platform: "Swiggy", date: daysAgo(7) },
-        { title: "Blinkit Slots Bonus", amount: 750, type: "income", category: "Bonus", platform: "Blinkit", date: daysAgo(8) },
-        { title: "Zomato Payout", amount: 960, type: "income", category: "Gig Work", platform: "Zomato", date: daysAgo(10) },
-        { title: "Swiggy Payout", amount: 1350, type: "income", category: "Gig Work", platform: "Swiggy", date: daysAgo(12) },
-        { title: "Blinkit Payout", amount: 1220, type: "income", category: "Gig Work", platform: "Blinkit", date: daysAgo(14) },
-        { title: "Festival Bonus - Swiggy", amount: 1000, type: "income", category: "Bonus", platform: "Swiggy", date: daysAgo(16) },
-        { title: "Zomato Payout", amount: 790, type: "income", category: "Gig Work", platform: "Zomato", date: daysAgo(18) },
-        { title: "Swiggy Payout", amount: 1480, type: "income", category: "Gig Work", platform: "Swiggy", date: daysAgo(21) },
-        { title: "Blinkit Payout", amount: 940, type: "income", category: "Gig Work", platform: "Blinkit", date: daysAgo(24) },
-        { title: "Zomato Payout", amount: 1120, type: "income", category: "Gig Work", platform: "Zomato", date: daysAgo(28) },
-        { title: "Swiggy Payout", amount: 1580, type: "income", category: "Gig Work", platform: "Swiggy", date: daysAgo(32) },
-        { title: "Blinkit Payout", amount: 870, type: "income", category: "Gig Work", platform: "Blinkit", date: daysAgo(36) },
-        { title: "Zomato Payout", amount: 1050, type: "income", category: "Gig Work", platform: "Zomato", date: daysAgo(40) },
-        // EXPENSES
-        { title: "Petrol - Bharat Petroleum", amount: 450, type: "expense", category: "Vehicle", date: daysAgo(1) },
-        { title: "Grocery - D-Mart Pune", amount: 1240, type: "expense", category: "Essentials", date: daysAgo(2) },
-        { title: "Mobile Recharge - Jio", amount: 299, type: "expense", category: "Communication", date: daysAgo(4) },
-        { title: "Medical - Chemist", amount: 380, type: "expense", category: "Health", date: daysAgo(5) },
-        { title: "Petrol - HP Pump", amount: 500, type: "expense", category: "Vehicle", date: daysAgo(6) },
-        { title: "Rent - Monthly", amount: 5500, type: "expense", category: "Housing", date: daysAgo(7) },
-        { title: "Vegetable Market", amount: 320, type: "expense", category: "Essentials", date: daysAgo(8) },
-        { title: "Bike Servicing - Sai Motors", amount: 850, type: "expense", category: "Vehicle", date: daysAgo(9) },
-        { title: "Electricity Bill - MSEDCL", amount: 680, type: "expense", category: "Utilities", date: daysAgo(10) },
-        { title: "Swiggy Food Order", amount: 245, type: "expense", category: "Food", date: daysAgo(11) },
-        { title: "Petrol - Indian Oil", amount: 420, type: "expense", category: "Vehicle", date: daysAgo(13) },
-        { title: "Grocery - More Supermarket", amount: 890, type: "expense", category: "Essentials", date: daysAgo(15) },
-        { title: "DTH Recharge - Tata Sky", amount: 399, type: "expense", category: "Entertainment", date: daysAgo(17) },
-        { title: "Petrol - HP Pump", amount: 480, type: "expense", category: "Vehicle", date: daysAgo(20) },
-        { title: "Medical - Apollo Pharmacy", amount: 520, type: "expense", category: "Health", date: daysAgo(22) },
-        { title: "Grocery - BigBasket", amount: 760, type: "expense", category: "Essentials", date: daysAgo(25) },
-        { title: "Petrol - Bharat Petroleum", amount: 430, type: "expense", category: "Vehicle", date: daysAgo(27) },
-        { title: "Tea & Snacks (Regular)", amount: 150, type: "expense", category: "Food", date: daysAgo(3) },
-        { title: "Tea & Snacks (Regular)", amount: 130, type: "expense", category: "Food", date: daysAgo(9) },
-      ];
-      for (const tx of transactions) {
-        await addDoc(txRef, tx);
-      }
+    const txColl = collection(db, COLLECTIONS.transactions);
+    const rows = [
+      { title: "Swiggy Payout", amount: 1420, type: "income", category: "Gig Work", source: "Swiggy", daysAgo: 1 },
+      { title: "Zomato Payout", amount: 880, type: "income", category: "Gig Work", source: "Zomato", daysAgo: 2 },
+      { title: "Blinkit Payout", amount: 1650, type: "income", category: "Gig Work", source: "Blinkit", daysAgo: 3 },
+      { title: "Swiggy Weekend Bonus", amount: 500, type: "income", category: "Bonus", source: "Swiggy", daysAgo: 4 },
+      { title: "Zomato Tips", amount: 320, type: "income", category: "Tips", source: "Zomato", daysAgo: 5 },
+      { title: "Swiggy Payout", amount: 1180, type: "income", category: "Gig Work", source: "Swiggy", daysAgo: 7 },
+      { title: "Blinkit Slots Bonus", amount: 750, type: "income", category: "Bonus", source: "Blinkit", daysAgo: 8 },
+      { title: "Zomato Payout", amount: 960, type: "income", category: "Gig Work", source: "Zomato", daysAgo: 10 },
+      { title: "Swiggy Payout", amount: 1350, type: "income", category: "Gig Work", source: "Swiggy", daysAgo: 12 },
+      { title: "Blinkit Payout", amount: 1220, type: "income", category: "Gig Work", source: "Blinkit", daysAgo: 14 },
+      { title: "Festival Bonus - Swiggy", amount: 1000, type: "income", category: "Bonus", source: "Swiggy", daysAgo: 16 },
+      { title: "Zomato Payout", amount: 790, type: "income", category: "Gig Work", source: "Zomato", daysAgo: 18 },
+      { title: "Swiggy Payout", amount: 1480, type: "income", category: "Gig Work", source: "Swiggy", daysAgo: 21 },
+      { title: "Blinkit Payout", amount: 940, type: "income", category: "Gig Work", source: "Blinkit", daysAgo: 24 },
+      { title: "Zomato Payout", amount: 1120, type: "income", category: "Gig Work", source: "Zomato", daysAgo: 28 },
+      { title: "Swiggy Payout", amount: 1580, type: "income", category: "Gig Work", source: "Swiggy", daysAgo: 32 },
+      { title: "Blinkit Payout", amount: 870, type: "income", category: "Gig Work", source: "Blinkit", daysAgo: 36 },
+      { title: "Zomato Payout", amount: 1050, type: "income", category: "Gig Work", source: "Zomato", daysAgo: 40 },
+      { title: "Petrol - Bharat Petroleum", amount: 450, type: "expense", category: "Vehicle", source: "retail", daysAgo: 1 },
+      { title: "Grocery - D-Mart Pune", amount: 1240, type: "expense", category: "Essentials", source: "retail", daysAgo: 2 },
+      { title: "Mobile Recharge - Jio", amount: 299, type: "expense", category: "Communication", source: "telco", daysAgo: 4 },
+      { title: "Medical - Chemist", amount: 380, type: "expense", category: "Health", source: "retail", daysAgo: 5 },
+      { title: "Petrol - HP Pump", amount: 500, type: "expense", category: "Vehicle", source: "retail", daysAgo: 6 },
+      { title: "Rent - Monthly", amount: 5500, type: "expense", category: "Housing", source: "bank", daysAgo: 7 },
+      { title: "Vegetable Market", amount: 320, type: "expense", category: "Essentials", source: "cash", daysAgo: 8 },
+      { title: "Bike Servicing - Sai Motors", amount: 850, type: "expense", category: "Vehicle", source: "retail", daysAgo: 9 },
+      { title: "Electricity Bill - MSEDCL", amount: 680, type: "expense", category: "Utilities", source: "utility", daysAgo: 10 },
+      { title: "Swiggy Food Order", amount: 245, type: "expense", category: "Food", source: "Swiggy", daysAgo: 11 },
+      { title: "Petrol - Indian Oil", amount: 420, type: "expense", category: "Vehicle", source: "retail", daysAgo: 13 },
+      { title: "Grocery - More Supermarket", amount: 890, type: "expense", category: "Essentials", source: "retail", daysAgo: 15 },
+      { title: "DTH Recharge - Tata Sky", amount: 399, type: "expense", category: "Entertainment", source: "telco", daysAgo: 17 },
+      { title: "Petrol - HP Pump", amount: 480, type: "expense", category: "Vehicle", source: "retail", daysAgo: 20 },
+      { title: "Medical - Apollo Pharmacy", amount: 520, type: "expense", category: "Health", source: "retail", daysAgo: 22 },
+      { title: "Grocery - BigBasket", amount: 760, type: "expense", category: "Essentials", source: "retail", daysAgo: 25 },
+      { title: "Petrol - Bharat Petroleum", amount: 430, type: "expense", category: "Vehicle", source: "retail", daysAgo: 27 },
+      { title: "Tea & Snacks (Regular)", amount: 150, type: "expense", category: "Food", source: "cash", daysAgo: 3 },
+      { title: "Tea & Snacks (Regular)", amount: 130, type: "expense", category: "Food", source: "cash", daysAgo: 9 },
+    ];
+
+    for (const r of rows) {
+      await addDoc(txColl, baseTransaction(uid, r));
     }
 
-    // --- MONEY WEATHER ANALYTICS ---
-    await setDoc(doc(db, `users/${userId}/analytics/money_weather`), {
+    await setDoc(doc(db, `users/${uid}/analytics/money_weather`), {
       currentBalance: 12480,
       monthlyIncome: 18450,
       monthlyExpenses: 13680,
@@ -112,7 +142,7 @@ export async function seedUserData() {
       weatherReason: "Liquidity stable. No large upcoming bill within 7 days.",
       forecastData: Array.from({ length: 30 }, (_, i) => ({
         day: `Day ${i + 1}`,
-        balance: Math.max(2000, 12480 - (850 * (i + 1)) + (i % 7 === 0 ? 3200 : 0)),
+        balance: Math.max(2000, 12480 - 850 * (i + 1) + (i % 7 === 0 ? 3200 : 0)),
         income: i % 7 === 0 ? 3200 : 0,
         expenses: 850,
       })),
@@ -120,8 +150,7 @@ export async function seedUserData() {
       lastCalculated: Timestamp.now(),
     });
 
-    // --- BUDGETS (Adaptive Budgeting) ---
-    const budgetsRef = collection(db, `users/${userId}/budgets`);
+    const budgetsRef = collection(db, `users/${uid}/budgets`);
     const bSnap = await getDocs(budgetsRef);
     if (bSnap.empty) {
       const envelopes = [
@@ -139,8 +168,7 @@ export async function seedUserData() {
       }
     }
 
-    // --- BUDGET MODE & SPEND VELOCITY ---
-    await setDoc(doc(db, `users/${userId}/settings/budget`), {
+    await setDoc(doc(db, `users/${uid}/settings/budget`), {
       mode: "Survival",
       dailyCap: 4250,
       spentToday: 1180,
@@ -151,8 +179,7 @@ export async function seedUserData() {
       ],
     });
 
-    // --- QUICK TOOLS (liquidity for verdict) ---
-    await setDoc(doc(db, `users/${userId}/analytics/liquidity`), {
+    await setDoc(doc(db, `users/${uid}/analytics/liquidity`), {
       flexibleBudgetRemaining: 550,
       dailyCapRemaining: 3070,
       safeThreshold: 500,
@@ -160,11 +187,10 @@ export async function seedUserData() {
       lastUpdated: Timestamp.now(),
     });
 
-    // --- E-SHRAM PROFILE ---
-    await setDoc(doc(db, `users/${userId}/eshram/profile`), {
+    await setDoc(doc(db, `users/${uid}/eshram/profile`), {
       registered: true,
       uan: "UAN-MH-28-2024-0091234",
-      name: USER_NAME,
+      name: displayName || "User",
       occupation: "Delivery Partner / Gig Worker",
       state: "Maharashtra",
       district: "Pune",
@@ -174,9 +200,8 @@ export async function seedUserData() {
       nextRenewal: Timestamp.fromDate(new Date(Date.now() + 245 * 86400000)),
     });
 
-    console.log(`✅ Fincognia DB seeded for ${USER_EMAIL} (userId: ${userId})`);
-    return userId;
-
+    console.log(`✅ DB seeded for ${email} (uid: ${uid})`);
+    return uid;
   } catch (err) {
     console.error("Seed error:", err);
     return null;

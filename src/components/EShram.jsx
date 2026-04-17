@@ -101,8 +101,8 @@ export default function EShram() {
                     <div className="flex items-center gap-3 mb-8 pb-6 border-b border-gray-100">
                         <div className="p-3 bg-emerald-100 rounded-xl"><FileBadge size={24} className="text-emerald-600" /></div>
                         <div>
-                            <h2 className="text-xl font-black text-[#1E3A2F]">Mock Registration</h2>
-                            <p className="text-sm font-medium text-gray-400">Practice filling the form safely here.</p>
+                            <h2 className="text-xl font-black text-[#1E3A2F]"> Registration</h2>
+                            <p className="text-sm font-medium text-gray-400">filling the form safely here.</p>
                         </div>
                     </div>
 

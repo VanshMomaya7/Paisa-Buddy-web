@@ -56,7 +56,7 @@ const Sidebar = () => {
                             <path d="M13 2L3 14H12L11 22L21 10H12L13 2Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                     </div>
-                    <span className="text-xl font-black tracking-tighter text-[#1E3A2F]">FINCOGNIA</span>
+                    <span className="text-xl font-black tracking-tighter text-[#1E3A2F]">Paisa Buddy</span>
                 </Link>
             </div>
 

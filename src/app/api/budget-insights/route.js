@@ -2,28 +2,59 @@ import Groq from 'groq-sdk';
 
 const groq = new Groq({ apiKey: process.env.NEXT_PUBLIC_GROQ_API_KEY });
 
+function num(n) {
+  const x = Number(n);
+  return Number.isFinite(x) ? x : 0;
+}
+
 export async function POST(req) {
   try {
-    const { budgets, settings, transactions, weather } = await req.json();
+    const body = await req.json();
+    const {
+      budgets = [],
+      settings = {},
+      transactions = [],
+      weather = {},
+      mode: uiMode = "Normal",
+    } = body;
 
-    // Build a rich financial context from real Firestore data
-    const totalIncome = transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-    const totalExpenses = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+    const txs = Array.isArray(transactions) ? transactions : [];
+    const buds = Array.isArray(budgets) ? budgets : [];
+
+    const totalIncome = txs.filter((t) => t.type === "income").reduce((s, t) => s + num(t.amount), 0);
+    const totalExpenses = txs.filter((t) => t.type === "expense").reduce((s, t) => s + num(t.amount), 0);
     const savingsRate = totalIncome > 0 ? Math.round(((totalIncome - totalExpenses) / totalIncome) * 100) : 0;
 
-    const budgetSummary = budgets.map(b => `${b.icon || ''} ${b.name}: ₹${b.allocated} / ₹${b.max} (${Math.round((b.allocated / b.max) * 100)}% used)`).join('\n');
-    const topExpenses = transactions.filter(t => t.type === 'expense').slice(0, 8).map(t => `- ${t.title}: ₹${t.amount} (${t.category})`).join('\n');
+    const budgetSummary =
+      buds.length > 0
+        ? buds
+            .map((b) => {
+              const max = Math.max(1, num(b.max));
+              const pct = Math.round((num(b.allocated) / max) * 100);
+              return `${b.icon || ""} ${b.name}: ₹${num(b.allocated)} / ₹${num(b.max)} (${pct}% used)`;
+            })
+            .join("\n")
+        : "(No envelope data yet — infer from totals and transactions.)";
+
+    const topExpenses = txs
+      .filter((t) => t.type === "expense")
+      .slice(0, 8)
+      .map((t) => `- ${t.title}: ₹${num(t.amount)} (${t.category || "general"})`)
+      .join("\n") || "(No recent expenses logged.)";
+
+    const modeLabel = uiMode || settings?.mode || "Normal";
 
     const prompt = `You are an expert Indian personal finance advisor analyzing the budget of a gig worker in Pune, Maharashtra (delivery partner on Swiggy/Zomato/Blinkit).
 
 FINANCIAL DATA (from Firestore):
-- Total Income: ₹${totalIncome.toLocaleString('en-IN')}
-- Total Expenses: ₹${totalExpenses.toLocaleString('en-IN')}
+- Total Income: ₹${totalIncome.toLocaleString("en-IN")}
+- Total Expenses: ₹${totalExpenses.toLocaleString("en-IN")}
 - Savings Rate: ${savingsRate}%
 - Daily Burn Rate: ₹${weather?.burnRatePerDay || 850}/day
 - Emergency Buffer: ~${weather?.emergencyBufferDays || 45} days
 - Near-term survival confidence: ${weather?.confidenceNearTerm || 94}%
-- Budget Mode: ${settings?.mode || 'Survival'}
+- UI Budget Mode (user selected): ${modeLabel}
+- Settings mode: ${settings?.mode || "—"}
 - Daily Cap: ₹${settings?.dailyCap || 4250}, Spent Today: ₹${settings?.spentToday || 1180}
 
 BUDGET ENVELOPES:

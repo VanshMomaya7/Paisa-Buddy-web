@@ -101,13 +101,17 @@ const Dashboard = () => {
     const [showModal, setShowModal] = useState(false);
 
     // Compute summary stats from live transactions
-    const totalIncome = transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-    const totalExpenses = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+    const totalIncome = transactions.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const totalExpenses = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
     const balance = totalIncome - totalExpenses;
 
     const formatDate = (ts) => {
-        if (!ts?.seconds) return '';
-        return new Date(ts.seconds * 1000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+        if (!ts) return '';
+        if (typeof ts === 'string') return new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+        if (ts instanceof Date) return ts.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+        if (ts?.seconds) return new Date(ts.seconds * 1000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+        if (ts?.toDate) return ts.toDate().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+        return '';
     };
 
     return (
@@ -274,7 +278,7 @@ const Dashboard = () => {
                                                 </div>
                                             </div>
                                             <p className={`font-black text-sm ${tx.type === 'income' ? 'text-emerald-500' : 'text-rose-500'}`}>
-                                                {tx.type === 'income' ? '+' : '-'}₹{tx.amount?.toLocaleString('en-IN')}
+                                                {tx.type === 'income' ? '+' : '-'}₹{(Number(tx.amount) || 0).toLocaleString('en-IN')}
                                             </p>
                                         </div>
                                     ))}
